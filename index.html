@@ -1,0 +1,85 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Súbete a la pantalla</title>
+<style>
+:root{--p:#FDB72B;--b1:#0b0716;--b2:#22123a;--t:#fff}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:linear-gradient(160deg,var(--b1),var(--b2));color:var(--t);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:480px;margin:0 auto;padding:22px 18px 40px;text-align:center}
+.logo{max-width:60%;max-height:90px;margin:6px auto 8px;display:block}
+.ev{color:var(--p);font-weight:800;letter-spacing:2px;font-size:14px}
+h1{font-size:28px;margin:10px 0 6px;line-height:1.1}
+p{opacity:.85;margin:0 0 18px}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:17px;font-size:18px;font-weight:800;background:var(--p);color:#000;margin:10px 0;cursor:pointer}
+.btn.s{background:transparent;color:var(--t);border:2px solid rgba(255,255,255,.35);font-weight:600;font-size:15px;padding:13px}
+.btn:disabled{opacity:.5}
+.prev{position:relative;margin:8px 0 12px;border-radius:16px;overflow:hidden;border:4px solid var(--p);display:none;background:#000}
+.prev img{display:block;width:100%}
+input[type=text]{width:100%;padding:15px;border-radius:12px;border:0;font-size:17px;margin:4px 0 8px}
+.ok{display:none;padding:30px 10px}.ok .big{font-size:70px;color:var(--p)}
+.err{color:#ff8080;min-height:20px;font-size:14px}
+.bar{height:6px;background:rgba(255,255,255,.15);border-radius:6px;overflow:hidden;display:none;margin:8px 0}.bar i{display:block;height:100%;width:0;background:var(--p);transition:width .3s}
+.ft{margin-top:26px;font-size:11px;opacity:.5}
+.hide{display:none}
+</style></head><body><div class="w" id="app">
+ <img class="logo hide" id="logo"><div class="ev" id="ev"></div>
+ <h1 id="gt">…</h1><p id="gx"></p>
+ <div id="form">
+  <input type="file" id="cam" accept="image/*" capture="user" class="hide">
+  <input type="file" id="gal" accept="image/*" class="hide">
+  <div class="prev" id="prev"><img id="pimg"></div>
+  <button class="btn" id="bcam">📸 TOMAR SELFIE</button>
+  <button class="btn s" id="bgal">Elegir de la galería</button>
+  <div id="namebox" class="hide"><input type="text" id="name" maxlength="40"></div>
+  <button class="btn hide" id="bsend">¡ENVIAR!</button>
+  <div class="bar" id="bar"><i></i></div>
+  <div class="err" id="err"></div>
+ </div>
+ <div class="ok" id="ok"><div class="big">✓</div><h1 id="thx"></h1><button class="btn s" id="again">Enviar otra foto</button></div>
+ <div class="ft">Kairos Producciones · Selfie al muro</div>
+</div>
+<script src="common.js"></script>
+<script>
+const E=KSM.param('e',''); let C, blob=null;
+const $=id=>document.getElementById(id);
+function dev(){ let d=localStorage.getItem('ksm_dev'); if(!d){d=Math.random().toString(36).slice(2,10);localStorage.setItem('ksm_dev',d)} return d }
+function count(){ return +(localStorage.getItem('ksm_n_'+E)||0) }
+async function init(){
+  if(!E){ $('gt').textContent='Falta el código del evento'; $('form').classList.add('hide'); return }
+  try{ const ev=await KSM.getEvent(E); C=ev.config }catch(e){ $('gt').textContent='Evento no disponible'; $('gx').textContent=e.message; $('form').classList.add('hide'); return }
+  const r=document.documentElement.style; r.setProperty('--p',C.primary); r.setProperty('--b1',C.bg1); r.setProperty('--b2',C.bg2); r.setProperty('--t',C.text);
+  if(C.logo){ $('logo').src=C.logo; $('logo').classList.remove('hide') }
+  $('ev').textContent=[C.eventLine,C.company].filter(Boolean).join(' · ');
+  $('gt').textContent=C.guestTitle; $('gx').textContent=C.guestText;
+  $('bcam').textContent='📸 '+C.btnPhoto; $('bgal').textContent=C.btnGallery; $('bsend').textContent=C.btnSend;
+  $('name').placeholder=C.namePlaceholder; $('thx').textContent=C.thanks;
+  if(!C.open){ $('form').innerHTML='<p>Las fotos están cerradas por ahora. ¡Gracias!</p>' }
+}
+async function pick(f){
+  $('err').textContent=''; if(!f) return;
+  try{
+    const bmp=await createImageBitmap(f,{imageOrientation:'from-image'}).catch(()=>null);
+    let img=bmp; if(!img){ img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=URL.createObjectURL(f)}) }
+    const M=1280, w=img.width, h=img.height, s=Math.min(1,M/Math.max(w,h));
+    const cv=document.createElement('canvas'); cv.width=Math.round(w*s); cv.height=Math.round(h*s);
+    cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+    blob=await new Promise(ok=>cv.toBlob(ok,'image/jpeg',0.86));
+    $('pimg').src=URL.createObjectURL(blob); $('prev').style.display='block';
+    $('bcam').textContent='📸 Tomar otra'; $('bsend').classList.remove('hide');
+    if(C.askName) $('namebox').classList.remove('hide');
+  }catch(e){ $('err').textContent='No pude leer la foto, intenta de nuevo.' }
+}
+$('bcam').onclick=()=>$('cam').click(); $('bgal').onclick=()=>$('gal').click();
+$('cam').onchange=e=>pick(e.target.files[0]); $('gal').onchange=e=>pick(e.target.files[0]);
+$('bsend').onclick=async()=>{
+  const nm=$('name').value.trim();
+  if(C.askName&&C.requireName&&!nm){ $('err').textContent='Escribe tu nombre'; return }
+  if(count()>=C.maxPerDevice){ $('err').textContent='Ya enviaste el máximo de fotos. ¡Gracias!'; return }
+  $('bsend').disabled=true; $('bar').style.display='block'; $('bar').firstChild.style.width='35%';
+  try{ await KSM.upload(E,blob,C.askName?nm:'',dev()); $('bar').firstChild.style.width='100%';
+    localStorage.setItem('ksm_n_'+E,count()+1);
+    setTimeout(()=>{$('form').classList.add('hide');$('ok').style.display='block'},300)
+  }catch(e){ $('err').textContent='No se pudo enviar: '+e.message; }
+  $('bsend').disabled=false; setTimeout(()=>{$('bar').style.display='none';$('bar').firstChild.style.width='0'},600)
+};
+$('again').onclick=()=>{ blob=null; $('prev').style.display='none'; $('bsend').classList.add('hide'); $('ok').style.display='none'; $('form').classList.remove('hide'); $('bcam').textContent='📸 '+C.btnPhoto };
+init();
+</script></body></html>
