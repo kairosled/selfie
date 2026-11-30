@@ -75,7 +75,10 @@ function layout(){
   const W=innerWidth,H=innerHeight, top=C.showHeader?H*.1:H*.03, bottom=H*.03, cols=Math.max(2,+C.cols||8);
   const gap=H*.012; const tw=(W*.94-(cols-1)*gap)/cols, th=tw*.75; const rows=Math.max(1,Math.floor((H-top-bottom+gap)/(th+gap)));
   const ox=(W-(cols*tw+(cols-1)*gap))/2, oy=top+((H-top-bottom)-(rows*th+(rows-1)*gap))/2;
-  slots=[]; for(let r=0;r<rows;r++) for(let c=0;c<cols;c++) slots.push({x:ox+c*(tw+gap),y:oy+r*(th+gap),w:tw,h:th,rot:0});
+  slots=[]; const q=$('qr').getBoundingClientRect(); const qOn=C.showQR==='esquina';
+  for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){ const s={x:ox+c*(tw+gap),y:oy+r*(th+gap),w:tw,h:th,rot:0};
+    if(qOn && s.x+s.w>q.left-gap && s.y+s.h>q.top-gap) continue; slots.push(s) }
+  tiles.forEach((t,i)=>t.slot=i);
   if(C.layout==='polaroid'){ const rnd=mulberry(7); slots=slots.map(s=>({...s,x:s.x+(rnd()-.5)*tw*.35,y:s.y+(rnd()-.5)*th*.35,rot:(rnd()-.5)*16})) }
   place();
 }
@@ -91,12 +94,12 @@ function place(shape){
 }
 function addTile(p){
   const el=document.createElement('div'); el.className='tile fr-'+C.frame; el.innerHTML=`<img src="${KSM.imgUrl(p.path)}">`;
-  const free=slots.length?slotFor():0; el.style.width='10px'; el.style.height='10px';
+  const free=tiles.length; el.style.width='10px'; el.style.height='10px';
   el.style.transform=`translate(${innerWidth/2}px,${innerHeight/2}px) scale(.1)`; el.style.opacity=0;
   $('wall').appendChild(el); const tl={id:p.id,el,slot:free}; tiles.push(tl);
-  if(tiles.length>slots.length*1){ // muro lleno: la mas vieja deja su sitio
-    const old=tiles.shift(); old.el.style.opacity=0; setTimeout(()=>old.el.remove(),900); tl.slot=old.slot }
-  requestAnimationFrame(()=>requestAnimationFrame(()=>place()));
+  if(slots.length && tiles.length>slots.length){ // muro lleno: la mas vieja sale
+    const old=tiles.shift(); old.el.style.opacity=0; setTimeout(()=>old.el.remove(),900) }
+  requestAnimationFrame(()=>requestAnimationFrame(()=>layout()));
 }
 function slotFor(){ const used=new Set(tiles.map(t=>t.slot)); const freeS=[...slots.keys()].filter(i=>!used.has(i)); if(freeS.length) return freeS[Math.floor(Math.random()*freeS.length)]; return 0 }
 // ---- destacada
