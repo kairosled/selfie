@@ -1,0 +1,156 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>KAIROS MURO</title>
+<style>
+:root{--p:#FDB72B;--b1:#0b0716;--b2:#22123a;--t:#fff;--a:#fff}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#000;color:var(--t);font-family:"Segoe UI",system-ui,sans-serif;cursor:none}
+#bg{position:fixed;inset:0;background:linear-gradient(160deg,var(--b1),var(--b2));background-size:cover;background-position:center}
+#fx{position:fixed;inset:0}
+#hdr{position:fixed;left:0;right:0;top:2.2vh;text-align:center;font-weight:900;letter-spacing:.25vh;color:var(--p);font-size:4.2vh;text-shadow:0 0 2vh rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;gap:2vh;z-index:5}
+#hdr img{height:6vh}
+#wall{position:fixed;inset:0;z-index:2}
+.tile{position:absolute;left:0;top:0;transition:transform 1.1s cubic-bezier(.2,.8,.2,1),opacity .8s,width 1.1s,height 1.1s;will-change:transform}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.fr-dorado{border:.35vh solid var(--p);background:var(--p);border-radius:.6vh;box-shadow:0 .5vh 1.5vh rgba(0,0,0,.5)}
+.fr-polaroid{background:#fff;padding:.5vh .5vh 1.6vh;box-shadow:0 .6vh 1.6vh rgba(0,0,0,.6)}
+.fr-neon{border:.3vh solid var(--p);box-shadow:0 0 1.2vh var(--p),0 0 2.5vh var(--p);border-radius:.6vh}
+.fr-ninguno{}
+#feat{position:fixed;left:50%;top:54%;z-index:10;transform:translate(-50%,-50%) scale(.2);opacity:0;transition:transform .8s cubic-bezier(.2,1.3,.4,1),opacity .4s}
+#feat.on{transform:translate(-50%,-50%) scale(1) rotate(0deg);opacity:1}
+.card{position:relative;padding:1.4vh;border-radius:1.6vh}
+.card.dorado{background:var(--p)} .card.dorado .in{background:#140e06;border-radius:1vh;padding:1vh}
+.card.polaroid{background:#fff;padding:1.6vh 1.6vh 1vh}
+.card.neon{border:.5vh solid var(--p);box-shadow:0 0 3vh var(--p),inset 0 0 2vh var(--p);background:#000}
+.card img{display:block;height:58vh;max-width:80vw;object-fit:cover;border-radius:.6vh}
+.cap{display:flex;justify-content:space-between;align-items:center;gap:3vh;padding:1.2vh .6vh .2vh;font-weight:800}
+.cap .l{color:var(--p);font-size:3.6vh;letter-spacing:.2vh}.cap .l small{display:block;font-size:1.6vh;color:#ccc;letter-spacing:.1vh}
+.cap .r{font-size:3.4vh;color:#fff}
+.card.polaroid .cap .r{color:#222;font-family:"Segoe Print","Comic Sans MS",cursive}.card.polaroid .cap .l{color:#555}
+#qr{position:fixed;right:2vh;bottom:2vh;z-index:6;background:#fff;color:#000;border-radius:1.2vh;padding:1vh;text-align:center;font-weight:800;font-size:1.5vh;width:17vh}
+#qr svg{width:100%;height:auto;display:block}
+#big{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5vh;text-align:center;transition:opacity .8s;opacity:0;pointer-events:none}
+#big.on{opacity:1}
+#big h1{margin:0;font-size:9vh;letter-spacing:.3vh;text-shadow:0 0 3vh rgba(0,0,0,.7)}#big h2{margin:0;font-size:3.4vh;color:var(--p)}
+#big .q{background:#fff;padding:2vh;border-radius:2vh;width:38vh}#big .q svg{width:100%;height:auto;display:block}
+#big .u{font-size:2vh;opacity:.7}
+#cnt{position:fixed;left:2vh;bottom:2vh;z-index:6;font-weight:700;font-size:2.2vh;opacity:.85}
+#final{position:fixed;left:0;right:0;bottom:7vh;text-align:center;z-index:7;font-size:10vh;font-weight:900;color:var(--p);opacity:0;transition:opacity 1s;text-shadow:0 0 3vh var(--p)}
+#final.on{opacity:1}
+#msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9;font-size:9vh;font-weight:900;text-align:center;color:#fff;text-shadow:0 0 3vh var(--p);opacity:0;transition:opacity .6s;max-width:90vw}
+#msg.on{opacity:1}
+#err{position:fixed;left:1vh;top:1vh;z-index:20;color:#f88;font-size:1.6vh}
+</style></head><body>
+<div id="bg"></div><canvas id="fx"></canvas>
+<div id="hdr"></div><div id="wall"></div><div id="feat"></div><div id="qr"></div><div id="cnt"></div>
+<div id="big"></div><div id="final"></div><div id="msg"></div><div id="err"></div>
+<script src="qrcode.js"></script><script src="common.js"></script>
+<script>
+const E=KSM.param('e',''); let C={}, EV=null, lastCmd=0, since=null, paused=false, mode='wall';
+const photos=[]; const byId={}; const queue=[]; let showing=false; const tiles=[]; let slots=[];
+const $=id=>document.getElementById(id);
+function applyCfg(){
+  const r=document.documentElement.style; r.setProperty('--p',C.primary); r.setProperty('--b1',C.bg1); r.setProperty('--b2',C.bg2); r.setProperty('--t',C.text);
+  const bg=$('bg'); bg.style.background = C.bgMode==='color'?C.bg1 : C.bgMode==='negro'?'#000' : C.bgMode==='imagen'&&C.bgImage?`center/cover url("${C.bgImage}")` : `linear-gradient(160deg,${C.bg1},${C.bg2})`;
+  $('hdr').style.display=C.showHeader?'flex':'none';
+  $('hdr').innerHTML=(C.logo?`<img src="${C.logo}">`:'')+`<span>${KSM.esc([C.eventLine,C.company].filter(Boolean).join('  •  '))}</span>`+(C.hashtag?`<span style="color:var(--t);opacity:.8">${KSM.esc(C.hashtag)}</span>`:'');
+  const url=KSM.guestUrl(E);
+  $('qr').style.display=C.showQR==='esquina'?'block':'none'; $('qr').innerHTML=KSM.qrSVG(url,200)+`<div>${KSM.esc(C.qrText)}</div>`;
+  $('cnt').style.display=C.showCounter?'block':'none';
+  layout();
+}
+function showBig(on){ const b=$('big'); if(on){ b.innerHTML=`<h1>${KSM.esc(C.title)}</h1><h2>${KSM.esc(C.subtitle)}</h2><div class="q">${KSM.qrSVG(KSM.guestUrl(E),400)}</div><div class="u">${KSM.esc(KSM.guestUrl(E))}</div>`; } b.classList.toggle('on',!!on) }
+// ---- particulas
+const fx=$('fx'), g=fx.getContext('2d'); let P=[];
+function rs(){ fx.width=innerWidth; fx.height=innerHeight; P=Array.from({length:70},()=>({x:Math.random()*fx.width,y:Math.random()*fx.height,r:4+Math.random()*22,vx:(Math.random()-.5)*12,vy:-4-Math.random()*12,ph:Math.random()*6})); layout() }
+addEventListener('resize',rs);
+let burst=[];
+function loop(t){ g.clearRect(0,0,fx.width,fx.height);
+  if(C.particles){ for(const p of P){ p.x=(p.x+p.vx/60+fx.width)%fx.width; p.y=(p.y+p.vy/60+fx.height)%fx.height; const a=.18+.15*Math.sin(t/700+p.ph*6);
+    g.beginPath(); g.fillStyle=hexA(C.primary,a); g.arc(p.x,p.y,p.r,0,7); g.fill() } }
+  burst=burst.filter(b=>{ const dt=(t-b.t0)/1000; if(dt>1.5) return false; for(const s of b.s){ const x=b.x+Math.cos(s.a)*s.v*dt, y=b.y+Math.sin(s.a)*s.v*dt+220*dt*dt;
+     g.beginPath(); g.fillStyle=hexA(s.c,Math.max(0,1-dt/1.5)); g.arc(x,y,s.r,0,7); g.fill() } return true });
+  requestAnimationFrame(loop) }
+function hexA(h,a){ const n=parseInt((h||'#FDB72B').slice(1),16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})` }
+function doBurst(x,y,n=70){ const cs=[C.primary,'#ffffff',C.accent]; burst.push({x,y,t0:performance.now(),s:Array.from({length:n},()=>({a:Math.random()*6.283,v:200+Math.random()*500,r:2+Math.random()*3,c:cs[Math.floor(Math.random()*3)]}))}) }
+// ---- mosaico
+function layout(){
+  const W=innerWidth,H=innerHeight, top=C.showHeader?H*.1:H*.03, bottom=H*.03, cols=Math.max(2,+C.cols||8);
+  const gap=H*.012; const tw=(W*.94-(cols-1)*gap)/cols, th=tw*.75; const rows=Math.max(1,Math.floor((H-top-bottom+gap)/(th+gap)));
+  const ox=(W-(cols*tw+(cols-1)*gap))/2, oy=top+((H-top-bottom)-(rows*th+(rows-1)*gap))/2;
+  slots=[]; for(let r=0;r<rows;r++) for(let c=0;c<cols;c++) slots.push({x:ox+c*(tw+gap),y:oy+r*(th+gap),w:tw,h:th,rot:0});
+  if(C.layout==='polaroid'){ const rnd=mulberry(7); slots=slots.map(s=>({...s,x:s.x+(rnd()-.5)*tw*.35,y:s.y+(rnd()-.5)*th*.35,rot:(rnd()-.5)*16})) }
+  place();
+}
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let order=[]; // tile index -> slot index
+function place(shape){
+  const n=tiles.length; if(!slots.length) return;
+  tiles.forEach((tl,i)=>{ let s;
+    if(shape&&shape[i]) s=shape[i]; else if(shape){ tl.el.style.opacity=0; return } else s=slots[tl.slot%slots.length];
+    tl.el.style.opacity=tl.hidden?0:1; tl.el.style.width=s.w+'px'; tl.el.style.height=s.h+'px';
+    tl.el.className='tile fr-'+(C.frame||'dorado'); tl.el.style.transform=`translate(${s.x}px,${s.y}px) rotate(${s.rot||0}deg)` });
+  $('cnt').textContent=photos.length+' fotos en el muro';
+}
+function addTile(p){
+  const el=document.createElement('div'); el.className='tile fr-'+C.frame; el.innerHTML=`<img src="${KSM.imgUrl(p.path)}">`;
+  const free=slots.length?slotFor():0; el.style.width='10px'; el.style.height='10px';
+  el.style.transform=`translate(${innerWidth/2}px,${innerHeight/2}px) scale(.1)`; el.style.opacity=0;
+  $('wall').appendChild(el); const tl={id:p.id,el,slot:free}; tiles.push(tl);
+  if(tiles.length>slots.length*1){ // muro lleno: la mas vieja deja su sitio
+    const old=tiles.shift(); old.el.style.opacity=0; setTimeout(()=>old.el.remove(),900); tl.slot=old.slot }
+  requestAnimationFrame(()=>requestAnimationFrame(()=>place()));
+}
+function slotFor(){ const used=new Set(tiles.map(t=>t.slot)); const freeS=[...slots.keys()].filter(i=>!used.has(i)); if(freeS.length) return freeS[Math.floor(Math.random()*freeS.length)]; return 0 }
+// ---- destacada
+function feature(p){ return new Promise(ok=>{
+  const f=$('feat'); const st=C.frame==='ninguno'?'dorado':C.frame;
+  f.innerHTML=`<div class="card ${st}"><div class="in"><img src="${KSM.imgUrl(p.path)}"><div class="cap"><div class="l">${KSM.esc(C.frameText||C.eventLine)}${C.company?`<small>${KSM.esc(C.company)}</small>`:''}</div>${C.showName&&p.name?`<div class="r">${KSM.esc(p.name)}</div>`:''}</div></div></div>`;
+  const im=f.querySelector('img'); const go=()=>{ f.style.transform=`translate(-50%,-50%) scale(.2) rotate(-8deg)`; f.classList.add('on'); f.style.transform=''; doBurst(innerWidth/2,innerHeight*.54,90);
+    setTimeout(()=>{ f.classList.remove('on'); setTimeout(()=>{ addTile(p); ok() },350) }, (+C.featuredSec||5)*1000) };
+  if(im.complete) go(); else { im.onload=go; im.onerror=()=>{ok()} } }) }
+async function pump(){ if(showing||paused||mode!=='wall') return; const p=queue.shift(); if(!p) return; showing=true; showBig(false);
+  await feature(p); await new Promise(r=>setTimeout(r,(+C.queueGapSec||1)*1000)); showing=false; pump() }
+// ---- comandos
+function runCmd(c){
+  if(c.action==='qr'){ showBig(true); setTimeout(()=>{ if(photos.length) showBig(false) }, (c.sec||12)*1000) }
+  else if(c.action==='pausa'){ paused=!!c.on; if(!paused) pump() }
+  else if(c.action==='final'){ finalShape() }
+  else if(c.action==='muro'){ mode='wall'; $('final').classList.remove('on'); place(); pump() }
+  else if(c.action==='repaso'){ repaso() }
+  else if(c.action==='mensaje'){ $('msg').textContent=c.text||''; $('msg').classList.add('on'); setTimeout(()=>$('msg').classList.remove('on'),(c.sec||8)*1000) }
+  else if(c.action==='recargar'){ location.reload() }
+}
+function finalShape(){
+  mode='final'; const txt=(C.finalText||'2027').toUpperCase(); const cv=document.createElement('canvas'); const ch=14; cv.height=ch; const cx=cv.getContext('2d');
+  cx.font=`900 ${ch}px Arial`; cv.width=Math.ceil(cx.measureText(txt).width)+2; cx.font=`900 ${ch}px Arial`; cx.fillStyle='#fff'; cx.textBaseline='top'; cx.fillText(txt,1,0);
+  const d=cx.getImageData(0,0,cv.width,ch).data; const cells=[]; for(let y=0;y<ch;y++) for(let x=0;x<cv.width;x++) if(d[(y*cv.width+x)*4+3]>128) cells.push([x,y]);
+  const W=innerWidth,H=innerHeight; const cw=Math.min(W*.92/cv.width,H*.62/ch*1.33); const chh=cw*.75; const ox=(W-cv.width*cw)/2, oy=H*.12;
+  const shape={}; const idx=tiles.map((t,i)=>i).sort(()=>Math.random()-.5);
+  cells.forEach((c,k)=>{ if(!tiles.length) return; const ti=idx[k%idx.length]; if(shape[ti]) { // mas celdas que fotos: clonar
+      const tl=tiles[ti]; const el=tl.el.cloneNode(true); el.dataset.clone=1; $('wall').appendChild(el); const s={x:ox+c[0]*cw,y:oy+c[1]*chh,w:cw*.94,h:chh*.94};
+      el.style.opacity=0; requestAnimationFrame(()=>{el.style.width=s.w+'px';el.style.height=s.h+'px';el.style.transform=`translate(${s.x}px,${s.y}px)`;el.style.opacity=1}); return }
+    shape[ti]={x:ox+c[0]*cw,y:oy+c[1]*chh,w:cw*.94,h:chh*.94,rot:0} });
+  place(shape); $('final').textContent=C.finalTitle||''; setTimeout(()=>{$('final').classList.add('on'); doBurst(W*.3,H*.4,120); doBurst(W*.7,H*.4,120)},1300);
+  setTimeout(()=>document.querySelectorAll('[data-clone]').forEach(e=>{ if(mode!=='final') e.remove() }),100);
+}
+async function repaso(){ mode='repaso'; for(const p of photos.slice()){ const f=$('feat'); f.innerHTML=`<div class="card ${C.frame==='ninguno'?'dorado':C.frame}"><div class="in"><img src="${KSM.imgUrl(p.path)}"></div></div>`; f.classList.add('on'); await new Promise(r=>setTimeout(r,700)) } $('feat').classList.remove('on'); mode='wall'; pump() }
+// ---- sondeo
+async function pollPhotos(){
+  try{ const r=await KSM.approved(E,since); for(const p of r){ if(byId[p.id]) continue; byId[p.id]=p; photos.push(p); queue.push(p); since=p.approved_at }
+    if(r.length) pump(); $('err').textContent='' }catch(e){ $('err').textContent='Sin conexión… reintentando' }
+  if(!photos.length && !showing && mode==='wall' && C.idleQR) showBig(true);
+}
+async function pollEvent(){ try{ const ev=await KSM.getEvent(E); const cj=JSON.stringify(ev.config); if(cj!==JSON.stringify(C)){ C=ev.config; applyCfg() }
+  if(ev.cmd && ev.cmd.t && ev.cmd.t!==lastCmd){ const first=!lastCmd; lastCmd=ev.cmd.t; if(!first) runCmd(ev.cmd) } }catch(e){} }
+async function syncRemoved(){ try{ const r=await KSM.approved(E,null); const ok=new Set(r.map(p=>p.id));
+  for(let i=tiles.length-1;i>=0;i--){ if(!ok.has(tiles[i].id)){ tiles[i].el.remove(); tiles.splice(i,1) } }
+  for(let i=photos.length-1;i>=0;i--) if(!ok.has(photos[i].id)){ delete byId[photos[i].id]; photos.splice(i,1) } place() }catch(e){} }
+async function init(){
+  if(!E){ document.body.innerHTML='<h1 style="color:#fff;padding:40px">Falta ?e=codigo-del-evento</h1>'; return }
+  try{ const ev=await KSM.getEvent(E); C=ev.config; lastCmd=ev.cmd&&ev.cmd.t||0 }catch(e){ $('err').textContent=e.message; C=Object.assign({},KSM.DEF) }
+  rs(); applyCfg(); requestAnimationFrame(loop);
+  // al abrir: las fotos ya aprobadas van directo al mosaico (sin destacarlas)
+  try{ const r=await KSM.approved(E,null); for(const p of r){ byId[p.id]=p; photos.push(p); addTile(p); since=p.approved_at } }catch(e){}
+  setInterval(pollPhotos,2000); setInterval(pollEvent,3000); setInterval(syncRemoved,15000); pollPhotos();
+}
+document.addEventListener('dblclick',()=>{ document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen() });
+init();
+</script></body></html>
