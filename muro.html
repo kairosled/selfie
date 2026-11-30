@@ -72,7 +72,7 @@ function hexA(h,a){ const n=parseInt((h||'#FDB72B').slice(1),16); return `rgba($
 function doBurst(x,y,n=70){ const cs=[C.primary,'#ffffff',C.accent]; burst.push({x,y,t0:performance.now(),s:Array.from({length:n},()=>({a:Math.random()*6.283,v:200+Math.random()*500,r:2+Math.random()*3,c:cs[Math.floor(Math.random()*3)]}))}) }
 // ---- mosaico
 function layout(){
-  const W=innerWidth,H=innerHeight, top=C.showHeader?H*.1:H*.03, bottom=H*.03, cols=Math.max(2,+C.cols||8);
+  const W=innerWidth,H=innerHeight, top=C.showHeader?H*.1:H*.03, bottom=H*.03, maxc=Math.max(2,+C.cols||8), need=Math.max(1,tiles.length+(showing?1:0)), cols=Math.min(maxc,Math.max(3,Math.ceil(Math.sqrt(need*1.9))));
   const gap=H*.012; const tw=(W*.94-(cols-1)*gap)/cols, th=tw*.75; const rows=Math.max(1,Math.floor((H-top-bottom+gap)/(th+gap)));
   const ox=(W-(cols*tw+(cols-1)*gap))/2, oy=top+((H-top-bottom)-(rows*th+(rows-1)*gap))/2;
   slots=[]; const q=$('qr').getBoundingClientRect(); const qOn=C.showQR==='esquina';
