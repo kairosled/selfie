@@ -1,0 +1,128 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel · Selfie al Muro</title>
+<style>
+:root{--y:#FDB72B;--bg:#0d0d10;--p:#17171c;--p2:#22222a;--t:#e9e9ee;--m:#8b8b96}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--t);font:14px/1.4 "Segoe UI",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 18px;background:#000;border-bottom:3px solid var(--y);position:sticky;top:0;z-index:5}
+.logo{font-weight:900;font-size:20px;letter-spacing:2px}.logo b{color:var(--y)}
+nav button{background:none;border:0;color:var(--m);font:700 14px inherit;padding:8px 10px;cursor:pointer;border-bottom:2px solid transparent}
+nav button.on{color:var(--y);border-color:var(--y)}
+main{padding:16px 18px 60px;max-width:1300px;margin:0 auto}
+input,select,textarea{background:var(--p2);color:var(--t);border:1px solid #34343e;border-radius:7px;padding:8px 9px;font:inherit;width:100%}
+input[type=color]{padding:2px;height:36px}input[type=checkbox]{width:auto;transform:scale(1.3)}
+button.b{background:var(--p2);color:var(--t);border:1px solid #3b3b46;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer}
+button.b:hover{border-color:var(--y)}button.y{background:var(--y);color:#000;border-color:var(--y)}button.r{background:#5a1d1d;border-color:#7a2a2a}button.g{background:#16502c;border-color:#1f7040}
+.card{background:var(--p);border-radius:12px;padding:16px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.ph{background:#000;border-radius:10px;overflow:hidden;position:relative}
+.ph img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;cursor:zoom-in}
+.ph .bar{display:flex;gap:6px;padding:6px}.ph .bar button{flex:1;padding:7px 4px}
+.ph .nm{position:absolute;left:6px;top:6px;background:rgba(0,0,0,.7);padding:2px 7px;border-radius:5px;font-size:12px}
+.ph.approved{outline:3px solid #1f7040}.ph.rejected{opacity:.35}
+.f{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px 18px}
+.f label{display:flex;flex-direction:column;gap:5px;color:var(--m);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.f label.ck{flex-direction:row;align-items:center;gap:10px;text-transform:none;font-size:14px;color:var(--t)}
+h3{margin:4px 0 12px;color:var(--y)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.cmds{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.cmds button{padding:16px}
+.login{max-width:380px;margin:9vh auto}.login .card{display:flex;flex-direction:column;gap:10px}
+.msg{color:var(--m);font-size:13px}.err{color:#ff8a8a}
+.qrbox{background:#fff;padding:12px;border-radius:10px;width:220px}.qrbox svg{width:100%;height:auto;display:block}
+.stat{color:var(--m);margin-left:auto;font-size:13px}
+#zoom{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;align-items:center;justify-content:center;z-index:50}#zoom img{max-width:92vw;max-height:92vh}
+.hide{display:none}
+</style></head><body>
+<div id="login" class="login"><div class="card">
+ <div class="logo">KAIROS <b>SELFIE AL MURO</b></div>
+ <label class="msg">Código del evento</label><input id="lev" placeholder="ej: fin-de-ano-2026">
+ <label class="msg">PIN del operador</label><input id="lpin" type="password">
+ <button class="b y" id="blog">Entrar</button><div id="lerr" class="err"></div>
+ <details><summary class="msg">Crear evento nuevo</summary><div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+  <input id="nmas" type="password" placeholder="Clave maestra Kairos"><input id="nid" placeholder="código (minúsculas y guiones)"><input id="nnm" placeholder="Nombre del evento"><input id="npin" placeholder="PIN para el operador">
+  <button class="b" id="bnew">Crear evento</button><div id="nerr" class="msg"></div></div></details>
+</div></div>
+<div id="app" class="hide">
+<header><div class="logo">KAIROS <b>SELFIE AL MURO</b></div>
+ <nav><button data-t="mod" class="on">Moderación</button><button data-t="cfg">Configuración</button><button data-t="cmd">Pantalla</button><button data-t="share">QR y enlaces</button></nav>
+ <div class="stat" id="stat"></div></header>
+<main>
+ <section id="t-mod">
+  <div class="card row"><label class="row" style="gap:8px"><input type="checkbox" id="auto"> <b>Aprobar automático</b></label>
+   <label class="row" style="gap:8px"><input type="checkbox" id="open"> <b>Recibiendo fotos</b></label>
+   <select id="filt" style="width:auto"><option value="pending">Pendientes</option><option value="approved">Aprobadas</option><option value="rejected">Rechazadas</option><option value="all">Todas</option></select>
+   <button class="b g" id="okall">Aprobar todas las pendientes</button><span class="msg" id="mmsg"></span></div>
+  <div class="grid" id="pgrid"></div>
+ </section>
+ <section id="t-cfg" class="hide"><div id="cfgform"></div><div class="row"><button class="b y" id="save">Guardar cambios</button><span class="msg" id="smsg"></span></div></section>
+ <section id="t-cmd" class="hide"><div class="card"><h3>Controlar la pantalla</h3><div class="cmds">
+  <button class="b y" data-c='{"action":"qr","sec":15}'>Mostrar QR grande (15 s)</button>
+  <button class="b" data-c='{"action":"final"}'>Formar el texto final con las fotos</button>
+  <button class="b" data-c='{"action":"muro"}'>Volver al mosaico</button>
+  <button class="b" data-c='{"action":"repaso"}'>Repaso rápido de todas las fotos</button>
+  <button class="b" data-c='{"action":"pausa","on":true}'>Pausar fotos nuevas</button>
+  <button class="b" data-c='{"action":"pausa","on":false}'>Reanudar fotos nuevas</button>
+  <button class="b" data-c='{"action":"recargar"}'>Recargar pantalla</button>
+ </div>
+ <div class="row" style="margin-top:14px"><input id="mtext" placeholder="Mensaje para la pantalla (ej: ¡Feliz año!)" style="flex:1"><button class="b y" id="bmsg">Mostrar mensaje</button></div>
+ <div class="row" style="margin-top:14px"><button class="b r" id="bclear">Vaciar el muro (rechaza todas)</button><span class="msg" id="cmsg"></span></div></div></section>
+ <section id="t-share" class="hide"><div class="card"><h3>QR para los invitados</h3><div class="row" style="align-items:flex-start;gap:20px"><div class="qrbox" id="qrbox"></div>
+  <div style="flex:1;min-width:260px;display:flex;flex-direction:column;gap:10px"><div class="msg">Enlace para invitados</div><input id="lguest" readonly>
+  <div class="msg">Pantalla (ábrela en la PC de Resolume, doble clic = pantalla completa, y tómala con Kairos Captura)</div><input id="lwall" readonly>
+  <button class="b" id="dlqr">Descargar QR (PNG)</button><button class="b" id="dlall">Lista de fotos aprobadas (enlaces)</button>
+  <div class="msg">Cambiar PIN del operador</div><div class="row"><input id="newpin" type="password" style="flex:1" placeholder="nuevo PIN"><button class="b" id="bpin">Cambiar</button></div></div></div></div></section>
+</main></div>
+<div id="zoom"><img></div>
+<script src="qrcode.js"></script><script src="common.js"></script>
+<script>
+let E='',PIN='',EV=null,C={},LIST=[];const $=id=>document.getElementById(id);
+const FIELDS=[
+ ['General',[['title','Título en pantalla de espera'],['subtitle','Subtítulo'],['eventLine','Línea del evento (marco)'],['company','Empresa'],['hashtag','Hashtag'],['frameText','Texto del marco (vacío = línea del evento)']]],
+ ['Colores y fondo',[['primary','Color principal','color'],['accent','Color secundario','color'],['bg1','Fondo 1','color'],['bg2','Fondo 2','color'],['text','Color del texto','color'],
+   ['bgMode','Fondo de la pantalla',['degradado','color','negro','imagen']],['bgImage','URL de imagen de fondo'],['logo','Logo (subir archivo)','file']]],
+ ['Muro',[['layout','Diseño',['mosaico','polaroid']],['cols','Columnas del mosaico','number'],['frame','Marco de las fotos',['dorado','polaroid','neon','ninguno']],
+   ['featuredSec','Segundos en grande','number'],['queueGapSec','Pausa entre fotos (s)','number'],['showName','Mostrar nombre','check'],['showQR','QR en la pantalla',['esquina','no']],['qrText','Texto bajo el QR'],
+   ['showHeader','Mostrar encabezado','check'],['showCounter','Mostrar contador','check'],['particles','Luces de fondo','check'],['idleQR','QR grande si no hay fotos','check'],['finalText','Texto que forman las fotos (ej: 2027)'],['finalTitle','Título final']]],
+ ['Página del invitado',[['guestTitle','Título'],['guestText','Texto'],['askName','Pedir nombre','check'],['requireName','Nombre obligatorio','check'],['namePlaceholder','Ayuda del nombre'],
+   ['btnPhoto','Botón foto'],['btnGallery','Botón galería'],['btnSend','Botón enviar'],['thanks','Mensaje de gracias'],['maxPerDevice','Máx. fotos por teléfono','number']]]];
+async function login(){ E=$('lev').value.trim().toLowerCase(); PIN=$('lpin').value; $('lerr').textContent='';
+  try{ const ok=await KSM.rpc('op_login',{e:E,pin:PIN}); if(!ok) throw new Error('PIN o código incorrecto');
+    localStorage.setItem('ksm_op',JSON.stringify({E,PIN})); $('login').classList.add('hide'); $('app').classList.remove('hide'); await loadEv(); buildCfg(); share(); refresh(); setInterval(refresh,4000)
+  }catch(e){ $('lerr').textContent=e.message } }
+$('blog').onclick=login; $('lpin').onkeydown=e=>{ if(e.key==='Enter') login() };
+$('bnew').onclick=async()=>{ try{ await KSM.rpc('op_new_event',{master:$('nmas').value,e:$('nid').value.trim().toLowerCase(),nm:$('nnm').value,pin:$('npin').value}); $('nerr').textContent='¡Evento creado! Ya puedes entrar.'; $('lev').value=$('nid').value; $('lpin').value=$('npin').value }catch(e){ $('nerr').textContent=e.message } };
+async function loadEv(){ EV=await KSM.getEvent(E); C=EV.config; $('auto').checked=!!C.autoApprove; $('open').checked=!!C.open }
+async function saveCfg(msgEl){ await KSM.rpc('op_save',{e:E,pin:PIN,nm:EV.name,cfg:C}); if(msgEl){ msgEl.textContent='Guardado ✓ (la pantalla se actualiza sola)'; setTimeout(()=>msgEl.textContent='',3000) } }
+$('auto').onchange=async e=>{ C.autoApprove=e.target.checked; await saveCfg($('mmsg')) };
+$('open').onchange=async e=>{ C.open=e.target.checked; await saveCfg($('mmsg')) };
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b)); document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hide',s.id!=='t-'+b.dataset.t)) });
+async function refresh(){ try{ LIST=await KSM.rpc('op_list',{e:E,pin:PIN}); render() }catch(e){ $('stat').textContent='Error: '+e.message } }
+function render(){ const f=$('filt').value; const L=LIST.filter(p=>f==='all'||p.status===f);
+  const n=s=>LIST.filter(p=>p.status===s).length; $('stat').textContent=`${EV.name||E} · pendientes ${n('pending')} · aprobadas ${n('approved')} · total ${LIST.length}`;
+  const g=$('pgrid'); const keep=new Set(); 
+  g.innerHTML=L.map(p=>`<div class="ph ${p.status}" data-id="${p.id}"><img src="${KSM.imgUrl(p.path)}" loading="lazy">${p.name?`<div class="nm">${KSM.esc(p.name)}</div>`:''}
+   <div class="bar">${p.status!=='approved'?`<button class="b g" data-a="approved">✓ Aprobar</button>`:''}${p.status!=='rejected'?`<button class="b r" data-a="rejected">✕ Quitar</button>`:''}</div></div>`).join('')||'<div class="msg">No hay fotos aquí todavía.</div>';
+  g.querySelectorAll('button[data-a]').forEach(b=>b.onclick=async()=>{ const id=b.closest('.ph').dataset.id; b.disabled=true; await KSM.rpc('op_set_status',{e:E,pin:PIN,pids:[id],st:b.dataset.a}); refresh() });
+  g.querySelectorAll('img').forEach(i=>i.onclick=()=>{ $('zoom').firstChild.src=i.src; $('zoom').style.display='flex' }); }
+$('zoom').onclick=()=>$('zoom').style.display='none'; $('filt').onchange=render;
+$('okall').onclick=async()=>{ const ids=LIST.filter(p=>p.status==='pending').map(p=>p.id); if(ids.length) await KSM.rpc('op_set_status',{e:E,pin:PIN,pids:ids,st:'approved'}); refresh() };
+function buildCfg(){ $('cfgform').innerHTML=FIELDS.map(([sec,fs])=>`<div class="card"><h3>${sec}</h3><div class="f">`+fs.map(([k,l,t])=>{ const v=C[k];
+   if(Array.isArray(t)) return `<label>${l}<select data-k="${k}">${t.map(o=>`<option ${o==v?'selected':''}>${o}</option>`).join('')}</select></label>`;
+   if(t==='check') return `<label class="ck"><input type="checkbox" data-k="${k}" ${v?'checked':''}> ${l}</label>`;
+   if(t==='color') return `<label>${l}<input type="color" data-k="${k}" value="${v}"></label>`;
+   if(t==='number') return `<label>${l}<input type="number" step="0.5" data-k="${k}" value="${v}"></label>`;
+   if(t==='file') return `<label>${l}<input type="file" accept="image/png,image/jpeg,image/webp" data-file="${k}"><span class="row">${v?`<img src="${v}" style="height:40px;background:#333;padding:3px;border-radius:4px"> <button class="b" data-clear="${k}" type="button">Quitar</button>`:''}</span></label>`;
+   return `<label>${l}<input data-k="${k}" value="${KSM.esc(v)}"></label>` }).join('')+`</div></div>`).join('');
+  $('cfgform').querySelectorAll('[data-k]').forEach(el=>el.onchange=()=>{ const k=el.dataset.k; C[k]=el.type==='checkbox'?el.checked:el.type==='number'?+el.value:el.value });
+  $('cfgform').querySelectorAll('[data-file]').forEach(el=>el.onchange=async()=>{ const f=el.files[0]; if(!f) return; C[el.dataset.file]=await shrink(f,600); buildCfg() });
+  $('cfgform').querySelectorAll('[data-clear]').forEach(el=>el.onclick=()=>{ C[el.dataset.clear]=''; buildCfg() }); }
+async function shrink(f,M){ const im=await createImageBitmap(f); const s=Math.min(1,M/Math.max(im.width,im.height)); const c=document.createElement('canvas'); c.width=im.width*s; c.height=im.height*s; c.getContext('2d').drawImage(im,0,0,c.width,c.height); return c.toDataURL('image/png') }
+$('save').onclick=()=>saveCfg($('smsg')).catch(e=>$('smsg').textContent=e.message);
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{ try{ await KSM.rpc('op_cmd',{e:E,pin:PIN,c:JSON.parse(b.dataset.c)}); $('cmsg').textContent='Enviado ✓' }catch(e){ $('cmsg').textContent=e.message } setTimeout(()=>$('cmsg').textContent='',2500) });
+$('bmsg').onclick=()=>KSM.rpc('op_cmd',{e:E,pin:PIN,c:{action:'mensaje',text:$('mtext').value,sec:8}}).then(()=>$('cmsg').textContent='Mensaje enviado ✓');
+$('bclear').onclick=async()=>{ if(!confirm('¿Quitar todas las fotos del muro?')) return; await KSM.rpc('op_clear',{e:E,pin:PIN}); refresh() };
+function share(){ const g=KSM.guestUrl(E); const w=new URL('muro.html',location.href); w.search='?e='+E; $('lguest').value=g; $('lwall').value=w.href; $('qrbox').innerHTML=KSM.qrSVG(g,300) }
+$('dlqr').onclick=()=>{ const svg=$('qrbox').innerHTML; const img=new Image(); img.onload=()=>{ const c=document.createElement('canvas'); c.width=c.height=1200; const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,1200,1200); x.drawImage(img,0,0,1200,1200); const a=document.createElement('a'); a.download='QR_'+E+'.png'; a.href=c.toDataURL(); a.click() }; img.src='data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(svg))) };
+$('dlall').onclick=()=>{ const t=LIST.filter(p=>p.status==='approved').map(p=>KSM.imgUrl(p.path)).join('\n'); const a=document.createElement('a'); a.download='fotos_'+E+'.txt'; a.href=URL.createObjectURL(new Blob([t])); a.click() };
+$('bpin').onclick=async()=>{ try{ await KSM.rpc('op_set_pin',{e:E,pin:PIN,newpin:$('newpin').value}); PIN=$('newpin').value; localStorage.setItem('ksm_op',JSON.stringify({E,PIN})); alert('PIN cambiado') }catch(e){ alert(e.message) } };
+(function(){ try{ const s=JSON.parse(localStorage.getItem('ksm_op')||'null'); if(s){ $('lev').value=s.E; $('lpin').value=s.PIN } }catch(e){} const q=KSM.param('e',''); if(q) $('lev').value=q })();
+</script></body></html>
